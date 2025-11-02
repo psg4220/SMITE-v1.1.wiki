@@ -145,12 +145,14 @@ $bal USD
 
 **Usage:**
 ```
-$send <@user1> [@user2] [...] <amount> <TICKER>
-$transfer <@user1> [@user2] [...] <amount> <TICKER>
+$send @user1 <amount> <TICKER>
+$send 98765432109865 <amount> <TICKER> <- Discord id
+$send (@user1 @user2 ...) <amount> <TICKER>
+$send (98765432109865 123123123123123 ...) <amount> <TICKER>
 ```
 
 **Parameters:**
-- `<@user1>, [@user2], [...]` - One or more recipients (Discord mentions)
+- `(@user1 @user2 ...)` - One or more recipients (Discord mentions)
 - `<amount>` - Amount to transfer to EACH recipient
 - `<TICKER>` - Currency ticker
 
@@ -159,7 +161,7 @@ $transfer <@user1> [@user2] [...] <amount> <TICKER>
 **Example:**
 ```
 $send @Alice 100 BTC
-$send @Alice @Bob @Charlie 50 USD
+$send (@Alice @Bob @Charlie) 50 USD
 $transfer @Alice 25.5 EUR
 ```
 
@@ -259,11 +261,10 @@ $swap status 456
 ```
 
 **Swap Lifecycle:**
-1. **Created** - Balances are deducted immediately (awaiting acceptance)
-2. **Pending** - Waiting for taker to accept/deny
-3. **Accepted** - Exchange completes, funds are credited to both parties
-4. **Completed** - Transaction finished successfully
-5. **Cancelled** - Denied or expired, balances returned
+1. **Pending** - Waiting for taker to accept/deny
+2. **Accepted** - Exchange completes, funds are credited to both parties
+3. **Completed** - Transaction finished successfully
+4. **Cancelled** - Denied or expired, balances returned
 
 **Tax on Swaps:**
 - Only the **maker's currency is taxed** (if tax is configured)
