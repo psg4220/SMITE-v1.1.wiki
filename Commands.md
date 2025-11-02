@@ -1,0 +1,581 @@
+# SMITE Commands Documentation
+
+SMITE (Society for Micronational Interbank Transactions and Exchanges) is a Discord bot for managing currencies and financial transactions between micro-nations. This document provides comprehensive documentation for all available commands.
+
+## Table of Contents
+- [General Commands](#general-commands)
+- [Currency Commands](#currency-commands)
+- [Balance & Account Commands](#balance--account-commands)
+- [Transaction Commands](#transaction-commands)
+- [Swap/Trading Commands](#swaptrading-commands)
+- [Tax Management Commands](#tax-management-commands)
+- [Price & Chart Commands](#price--chart-commands)
+- [Currency Information Commands](#currency-information-commands)
+
+---
+
+## General Commands
+
+### $ping
+**Aliases:** None
+
+**Description:** Check bot latency and connection metrics.
+
+**Usage:**
+```
+$ping
+```
+
+**Output:** Displays:
+- Discord API latency
+- Bot response time
+- Connection status
+
+**Permissions:** None (available to everyone)
+
+**Example:**
+```
+$ping
+```
+
+---
+
+## Currency Commands
+
+### $create_currency
+**Aliases:** `$cc`
+
+**Description:** Create a new currency for your guild. Each guild can have exactly one currency.
+
+**Usage:**
+```
+$create_currency <NAME> <TICKER>
+$cc <NAME> <TICKER>
+```
+
+**Parameters:**
+- `<NAME>` - Full name of the currency (e.g., "Bitcoin")
+- `<TICKER>` - 3-4 character ticker symbol (e.g., "BTC")
+
+**Permissions:** Requires **Admin** role in the guild
+
+**Example:**
+```
+$create_currency BitCoin BTC
+```
+
+**Notes:**
+- Only one currency per guild
+- Ticker symbols are case-insensitive
+- Currency must be created before other operations (minting, transfers, etc.)
+
+---
+
+### $mint
+**Aliases:** `$print`, `$issue`
+
+**Description:** Create new currency units and add them to a user's account.
+
+**Usage:**
+```
+$mint <amount> <TICKER> [@user]
+```
+
+**Parameters:**
+- `<amount>` - Amount to mint (decimal allowed, e.g., 100.5)
+- `<TICKER>` - Currency ticker symbol
+- `[@user]` - Optional: target user. If omitted, mints to yourself
+
+**Permissions:** Requires **Minter** or **Admin** role in the currency's guild
+
+**Example:**
+```
+$mint 1000 BTC
+$mint 500.5 USD @Alice
+```
+
+**Notes:**
+- Can be used to issue new currency units
+- If minting a currency from another guild, you must have Minter/Admin role in that guild
+- User accounts are created automatically if they don't exist
+
+---
+
+## Balance & Account Commands
+
+### $balance
+**Aliases:** `$bal`
+
+**Description:** Check account balance(s) for a currency or across all currencies.
+
+**Usage:**
+```
+$balance [TICKER]
+$bal [TICKER]
+```
+
+**Parameters:**
+- `[TICKER]` - Optional: specific currency ticker. If omitted, shows all balances
+
+**Permissions:** None (can check own balance)
+
+**Example:**
+```
+$balance
+$balance BTC
+$bal USD
+```
+
+**Output Format:**
+- **Single currency:** Shows exact balance in that currency
+- **All currencies:** Lists all currencies the user has accounts in with balances
+
+**Notes:**
+- Only shows currencies where you have a non-zero account
+- If a currency is not displayed, you don't have an account for it yet
+
+---
+
+## Transaction Commands
+
+### $send / $transfer
+**Aliases:** `$transfer`
+
+**Description:** Transfer funds to one or more users. Automatically applies tax if configured.
+
+**Usage:**
+```
+$send <@user1> [@user2] [...] <amount> <TICKER>
+$transfer <@user1> [@user2] [...] <amount> <TICKER>
+```
+
+**Parameters:**
+- `<@user1>, [@user2], [...]` - One or more recipients (Discord mentions)
+- `<amount>` - Amount to transfer to EACH recipient
+- `<TICKER>` - Currency ticker
+
+**Permissions:** None (guild membership required)
+
+**Example:**
+```
+$send @Alice 100 BTC
+$send @Alice @Bob @Charlie 50 USD
+$transfer @Alice 25.5 EUR
+```
+
+**Output Format:**
+```
+💸 Transfer Successful
+From: @PSG420
+To: @Alice
+Transfer Breakdown
+Amount Sent: 100.00 BTC
+Tax Deducted: 5.00 BTC
+Total Charged: 105.00000000 BTC
+```
+
+**Notes:**
+- Same amount is sent to each recipient
+- Tax is automatically deducted if configured for the currency
+- Error shows breakdown: "Amount: X, Tax: Y, Total: Z, Available: W"
+- Sender's balance must cover amount + tax
+- Balances are transferred immediately
+- Transactions are logged in the database
+
+---
+
+### $transaction
+**Aliases:** `$tr`
+
+**Description:** View transaction history (under development).
+
+**Usage:**
+```
+$transaction [options]
+$tr [options]
+```
+
+**Notes:** This command is currently available but features are still being developed.
+
+---
+
+## Swap/Trading Commands
+
+### $swap
+**Aliases:** `$trade`
+
+**Description:** Create currency swaps/trades between users or as open offers.
+
+**Usage:**
+
+#### Create a targeted swap (specify both parties):
+```
+$swap set <maker_amount> <MAKER_TICKER> @taker <taker_amount> <TAKER_TICKER>
+```
+
+#### Create an open swap offer:
+```
+$swap set <amount> <TICKER>
+```
+
+#### List pending swaps:
+```
+$swap list [status]
+```
+
+#### Accept a swap:
+```
+$swap accept <swap_id>
+```
+
+#### Deny a swap:
+```
+$swap deny <swap_id>
+```
+
+#### View swap details:
+```
+$swap status <swap_id>
+```
+
+**Parameters:**
+- `<maker_amount>` - Amount you're offering
+- `<MAKER_TICKER>` - Currency you're offering
+- `@taker` - Optional: specific recipient for targeted swap
+- `<taker_amount>` - Amount you want in return
+- `<TAKER_TICKER>` - Currency you want
+- `<swap_id>` - ID of the swap to accept/deny/check
+- `[status]` - Optional: filter by status (pending, accepted, completed, cancelled, expired)
+
+**Permissions:** None (guild membership required)
+
+**Example:**
+```
+$swap set 1 BTC @Alice 50000 USD
+$swap set 100 EUR
+$swap accept 123
+$swap list pending
+$swap status 456
+```
+
+**Swap Lifecycle:**
+1. **Created** - Balances are deducted immediately (awaiting acceptance)
+2. **Pending** - Waiting for taker to accept/deny
+3. **Accepted** - Exchange completes, funds are credited to both parties
+4. **Completed** - Transaction finished successfully
+5. **Cancelled** - Denied or expired, balances returned
+
+**Tax on Swaps:**
+- Only the **maker's currency is taxed** (if tax is configured)
+- Tax is deducted when swap is created (along with the swap amount)
+- Taker receives full amount without tax
+
+**Notes:**
+- Taker receives DM notification if in same guild
+- Balances locked until swap is accepted/denied
+- Swaps expire after a set period
+- Both maker and taker amounts are immediately deducted from balances
+
+---
+
+## Tax Management Commands
+
+### $tax
+**Aliases:** None
+
+**Description:** Manage currency taxes - set rates, collect accumulated taxes, and view tax information.
+
+**Usage:**
+
+#### Set tax percentage:
+```
+$tax set <TICKER> <percentage>
+```
+
+#### Collect taxes:
+```
+$tax collect <TICKER> [amount|all]
+```
+
+#### View tax information:
+```
+$tax info <TICKER>
+```
+
+#### Get command help:
+```
+$tax
+```
+
+**Parameters:**
+- `<TICKER>` - Currency ticker
+- `<percentage>` - Tax rate (0-100)
+- `[amount|all]` - Optional: amount to collect. Use "all" to collect all accumulated taxes. If omitted, collects 1 unit.
+
+**Permissions:**
+- **Set**: Requires **Admin** or **Tax Collector** role in the currency's guild
+- **Collect**: Requires **Admin** or **Tax Collector** role in the currency's guild
+- **Info**: Available to everyone
+
+**Example:**
+```
+$tax set XCEN 5
+$tax collect XCEN 100
+$tax collect XCEN all
+$tax info XCEN
+```
+
+**Output Format:**
+
+**Set Tax:**
+```
+💰 Tax Set
+✅ Tax set to 5% for XCEN
+```
+
+**Collect Tax:**
+```
+💰 Tax Collected
+✅ Collected 100.00 XCEN tax
+```
+
+**Tax Info:**
+```
+💰 Tax Information
+XCEN: 5% tax rate, 1000.00 XCEN accumulated
+```
+
+**How Tax Works:**
+1. Tax percentage is set per currency
+2. When transfers or swaps occur, tax is calculated: `tax = (amount × tax_percentage) / 100`
+3. Sender/maker pays amount + tax
+4. Receiver/taker only receives the base amount (without tax)
+5. Tax accumulates in a shared tax account for the currency
+6. Tax collectors can withdraw accumulated taxes
+
+**Notes:**
+- Tax must be 0-100%
+- Tax is applied to **sends/transfers** (deducted from sender)
+- Tax is applied to **swaps** (only deducted from maker)
+- Guild-specific: user must have the role in the CURRENCY'S guild, not the current guild
+- Tax collector role can manage taxes for currencies
+
+---
+
+## Price & Chart Commands
+
+### $price
+**Aliases:** None
+
+**Description:** Check current price of a currency pair or generate price charts with historical data.
+
+**Usage:**
+
+#### Get current price:
+```
+$price <BASE>/<QUOTE>
+```
+
+#### Generate price chart:
+```
+$price chart <BASE>/<QUOTE> [timeframe]
+```
+
+**Parameters:**
+- `<BASE>` - Base currency ticker
+- `<QUOTE>` - Quote currency ticker
+- `[timeframe]` - Optional: time range for chart (see timeframe options below)
+
+**Timeframe Options:**
+- `1d` - Last 1 day
+- `2d` - Last 2 days
+- `4d` - Last 4 days
+- `7d` - Last 7 days (1 week)
+- `1w` - Last 1 week
+- `2w` - Last 2 weeks
+- `4w` - Last 4 weeks
+- `1M` - Last 1 month
+- `3M` - Last 3 months
+- `1y` - Last 1 year
+- `all` - All available history (default)
+
+**Permissions:** None (available to everyone)
+
+**Example:**
+```
+$price BTC/USD
+$price chart BTC/USD
+$price chart EUR/USD 7d
+$price chart XCEN/ABC 1M
+```
+
+**Output Format:**
+
+**Current Price:**
+```
+💹 Price
+BTC/USD: 42,500.50
+Last Updated: 2025-11-02 17:30:00 UTC
+```
+
+**Chart:**
+- PNG image showing price movement over the specified timeframe
+- Blue line graph with price history
+- Axes labeled with values and time range
+
+**Features:**
+- Automatically inverts prices if pair not found (e.g., USD/BTC shows 1/BTC price)
+- 10% padding on price axes for better visualization
+- Timestamps in UTC
+- Requires at least 2 price points to generate chart
+
+**Notes:**
+- Prices are tracked from swap transactions
+- More swaps = better price history
+- Charts updated as new swaps occur
+- Requires minimum data points (2+) to display
+
+---
+
+## Currency Information Commands
+
+### $info
+**Aliases:** None
+
+**Description:** Display detailed information about a currency including its name, ticker, total circulation, and creation date.
+
+**Usage:**
+```
+$info <TICKER>
+```
+
+**Parameters:**
+- `<TICKER>` - Currency ticker symbol (case-insensitive)
+
+**Permissions:** None (available to everyone)
+
+**Example:**
+```
+$info BTC
+$info USD
+$info XCEN
+```
+
+**Output:** Displays:
+- **Currency Name** - Full name of the currency
+- **Ticker Symbol** - The ticker abbreviation
+- **Total in Circulation** - Combined amount across all sources (shown with 8 decimal places)
+- **Circulation Breakdown:**
+  - 🏦 **User Accounts:** Total balance held by all users
+  - 💰 **Tax Reserves:** Accumulated tax revenue
+  - 💱 **Pending Swaps:** Total amount in pending swap offers
+- **Created** - Date the currency was created
+
+**Error Messages:**
+- `❌ Currency '<TICKER>' not found` - The ticker doesn't exist
+
+**Notes:**
+- Currency must exist before using this command
+- Circulation includes:
+  - All user account balances
+  - Accumulated tax reserves
+  - Amounts locked in pending swaps
+- Useful for checking currency health and circulation metrics
+
+---
+
+## Command Prefix & Aliases
+
+All commands start with `$` prefix:
+
+| Command | Aliases |
+|---------|---------|
+| `$ping` | - |
+| `$send` | `$transfer` |
+| `$balance` | `$bal` |
+| `$swap` | `$trade` |
+| `$mint` | `$print`, `$issue` |
+| `$create_currency` | `$cc` |
+| `$transaction` | `$tr` |
+| `$price` | - |
+| `$tax` | - |
+| `$info` | - |
+
+---
+
+## Rate Limiting
+
+SMITE implements rate limiting to prevent abuse:
+
+- **Per-User Cooldown:** 5 seconds between commands per user
+- **Global Rate Limit:** 50 requests per second across all users
+- **Penalties:** First violation shows warning, subsequent attempts silently fail
+
+---
+
+## Error Messages
+
+Common error messages and their meanings:
+
+| Error | Meaning |
+|-------|---------|
+| `❌ Insufficient balance` | Sender doesn't have enough funds |
+| `❌ Currency not found` | Ticker doesn't exist |
+| `❌ You do not have permission` | Missing required role |
+| `❌ This command can only be used in a guild` | Command used in DM |
+| `❌ Swap not found` | Swap ID doesn't exist |
+| `Command Cooldown` | Too many commands too quickly |
+| `Global Rate Limit` | Server is overloaded |
+
+---
+
+## Guild Requirements
+
+- Commands must be used in a Discord guild (server)
+- Each guild gets one currency
+- Users must be members of the guild to use commands
+- Roles (Admin, Minter, Tax Collector) are guild-specific
+
+---
+
+## Currency Operations Summary
+
+```
+Create Currency
+    ↓
+Mint/Issue Units
+    ↓
+Check Balance
+    ↓
+Transfer/Send Funds
+    ↓
+Swap/Trade Currencies
+    ↓
+Manage Taxes (optional)
+    ↓
+View Prices & Charts
+```
+
+---
+
+## Tips & Best Practices
+
+1. **Before first transfer:** Create a currency and mint some units
+2. **Tax management:** Set appropriate tax rates for your economy
+3. **Swaps:** Use targeted swaps for specific trades, open swaps for offers
+4. **Charts:** Generate charts after several swaps for meaningful price history
+5. **Permissions:** Assign roles appropriately to control who can do what
+
+---
+
+## Support & Troubleshooting
+
+- **Command not working?** Check that you have proper permissions and are in a guild
+- **Balance not showing?** Create an account first with a $mint or $send command
+- **Swap stuck?** It may have expired (check status)
+- **Rate limited?** Wait a few seconds and try again
+
+---
+
+*Last Updated: November 2, 2025*
+*SMITE v1.1.0*
