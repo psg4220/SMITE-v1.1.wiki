@@ -45,6 +45,8 @@ $ping
 ### $create_currency
 **Aliases:** `$cc`
 
+> Please use this in your discord server and make sure you are also an admin of your server.
+
 **Description:** Create a new currency for your guild. Each guild can have exactly one currency.
 
 **Usage:**
