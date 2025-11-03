@@ -188,18 +188,66 @@ Total Charged: 105.00000000 BTC
 
 ---
 
-### $transaction
+### $transaction / $tr
 **Aliases:** `$tr`
 
-**Description:** View transaction history (under development).
+**Description:** View your transaction history with pagination support.
 
 **Usage:**
 ```
-$transaction [options]
-$tr [options]
+$transaction list [page_number]
+$transaction <uuid>
+$tr list [page_number]
+$tr <uuid>
 ```
 
-**Notes:** This command is currently available but features are still being developed.
+**Parameters:**
+- `list` - View all transactions for the current user
+- `<uuid>` - View details of a specific transaction
+- `[page_number]` - Optional: page number to display (default is page 1)
+
+**Permissions:** None (can view own transactions)
+
+**Example:**
+```
+$transaction list
+$transaction list 2
+$tr a1b2c3d4-e5f6-7890-abcd-ef1234567890
+```
+
+**Output Format:**
+
+**Transaction List:**
+```
+📋 Transaction History
+1. Sent 100.00 BTC to @Alice - 2025-11-01 15:30:00
+2. Received 50.00 USD from @Bob - 2025-11-01 14:20:00
+3. Sent 25.50 EUR to @Charlie - 2025-11-01 13:10:00
+...
+
+Page 1/3 (28 total transactions)
+```
+
+**Transaction Details:**
+```
+📜 Transaction Receipt
+From: @Alice
+To: @Bob
+Amount: 100.00 BTC
+Date: 2025-11-01 15:30:00
+ID: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+```
+
+**Features:**
+- **10 transactions per page** - Each page displays up to 10 transactions
+- **Pagination support** - Navigate through transaction history
+- **Detailed receipts** - View specific transaction information by UUID
+- **Date/time tracking** - See when each transaction occurred
+
+**Notes:**
+- Shows transactions across all currencies
+- Transaction UUIDs are shown in transfer receipts
+- Can view transaction history in guilds or DMs
 
 ---
 
@@ -370,13 +418,13 @@ XCEN: 5% tax rate, 1000.00 XCEN accumulated
 ### $price
 **Aliases:** None
 
-**Description:** Check current price of a currency pair or generate price charts with historical data.
+**Description:** Check current price of a currency pair, generate price charts with historical data, or view a paginated list of all available prices.
 
 **Usage:**
 
 #### Get current price:
 ```
-$price <BASE>/<QUOTE>
+$price <BASE>/<QUOTE> [timeframe]
 ```
 
 #### Generate price chart:
@@ -384,59 +432,98 @@ $price <BASE>/<QUOTE>
 $price chart <BASE>/<QUOTE> [timeframe]
 ```
 
+#### View price list:
+```
+$price list [base_filter] [quote_filter] [page_number]
+```
+
 **Parameters:**
 - `<BASE>` - Base currency ticker
 - `<QUOTE>` - Quote currency ticker
-- `[timeframe]` - Optional: time range for chart (see timeframe options below)
+- `[timeframe]` - Optional: time range for price/chart (see timeframe options below)
+- `[base_filter]` - Optional: filter by base currency (format: `BASE/`)
+- `[quote_filter]` - Optional: filter by quote currency (format: `/QUOTE`)
+- `[page_number]` - Optional: page to display for price list
 
 **Timeframe Options:**
-- `1d` - Last 1 day
-- `2d` - Last 2 days
-- `4d` - Last 4 days
-- `7d` - Last 7 days (1 week)
-- `1w` - Last 1 week
-- `2w` - Last 2 weeks
-- `4w` - Last 4 weeks
-- `1M` - Last 1 month
-- `3M` - Last 3 months
-- `1y` - Last 1 year
-- `all` - All available history (default)
+- **Minutes:** `1m`, `2m`, `4m`, `5m`, `10m`, `20m`, `30m`
+- **Hours:** `1h`, `4h`, `8h`, `12h`, `16h`, `24h`
+- **Days:** `1d`, `2d`, `4d`, `7d`, `14d`
+- **Months:** `1mnt`, `3mnt`, `12mnt`
+- **Years:** `1y`
 
 **Permissions:** None (available to everyone)
 
 **Example:**
 ```
 $price BTC/USD
+$price BTC/USD 24h
 $price chart BTC/USD
 $price chart EUR/USD 7d
-$price chart XCEN/ABC 1M
+$price list
+$price list BTC/
+$price list /USD
+$price list BTC/ 2
 ```
 
 **Output Format:**
 
 **Current Price:**
 ```
-💹 Price
-BTC/USD: 42,500.50
-Last Updated: 2025-11-02 17:30:00 UTC
+💹 Trading Price
+Pair: BTC/USD
+Timeframe: 24h
+VWAP (24h): 42,500.50 USD
+Last Price: 42,750.00 USD
+
+1 BTC = 42750.00 USD (Timeframe: 24h)
 ```
 
 **Chart:**
 - PNG image showing price movement over the specified timeframe
-- Blue line graph with price history
+- Candlestick or line graph with price history
 - Axes labeled with values and time range
 
+**Price List:**
+```
+💹 Price List
+**BTC/USD** 42,750.00 USD
+**BTC/EUR** 39,500.50 EUR
+**ETH/USD** 2,500.25 USD
+**ETH/BTC** 0.0587 BTC
+**USD/EUR** 0.9250 EUR
+**BTC/GBP** 34,200.75 GBP
+**ETH/EUR** 2,312.50 EUR
+**EUR/USD** 1.0810 USD
+**GBP/USD** 1.2650 USD
+**CAD/USD** 0.7350 USD
+
+Page 1/2
+```
+
 **Features:**
-- Automatically inverts prices if pair not found (e.g., USD/BTC shows 1/BTC price)
-- 10% padding on price axes for better visualization
-- Timestamps in UTC
-- Requires at least 2 price points to generate chart
+- **Automatic pair inversion** - Price is automatically calculated if pair not found directly
+- **10 items per page** - Price list displays up to 10 pairs per page
+- **Pagination support** - Navigate through all available prices
+- **Filtering options** - Filter by base currency, quote currency, or both
+- **VWAP calculation** - Volume-weighted average price for the timeframe
+- **Timestamps in UTC** - All dates/times are in UTC timezone
+- **Requires minimum data** - Charts and prices need at least 2 data points
+
+**Error Messages:**
+- `❌ Invalid pair format. Use: $price BASE/QUOTE` - Malformed price pair
+- `❌ No price data found` - No prices available with current filters
+- `❌ Not enough price data` - Less than 2 data points for chart generation
+- `❌ Base currency '...' not found` - Currency ticker doesn't exist
+- `❌ Quote currency '...' not found` - Currency ticker doesn't exist
 
 **Notes:**
 - Prices are tracked from swap transactions
 - More swaps = better price history
 - Charts updated as new swaps occur
-- Requires minimum data points (2+) to display
+- Price list can be filtered by base ticker (e.g., `$price list BTC/` for all BTC pairs)
+- Price list can be filtered by quote ticker (e.g., `$price list /USD` for all pairs quoted in USD)
+- Combined filters work together (e.g., `$price list BTC/USD` shows only BTC/USD)
 
 ---
 
@@ -487,6 +574,71 @@ $info XCEN
 
 ---
 
+### $board / $list / $ls
+**Aliases:** `$list`, `$ls`
+
+**Description:** Display a paginated list of all currencies across all guilds, sorted by creation date.
+
+**Usage:**
+```
+$board [sort_order] [page_number]
+$list [sort_order] [page_number]
+$ls [sort_order] [page_number]
+```
+
+**Parameters:**
+- `[sort_order]` - Optional: sorting method
+  - `oldest` - Sort by creation date (oldest first) - **DEFAULT**
+  - `recent` - Sort by creation date (newest first)
+- `[page_number]` - Optional: page to display (default is page 1)
+
+**Permissions:** None (available to everyone)
+
+**Example:**
+```
+$board
+$list recent
+$ls p2
+$board recent p2
+$list 2
+```
+
+**Output Format:**
+```
+💱 Currency Board
+1. Bitcoin (BTC)
+2. Ethereum (ETH)
+3. US Dollar (USD)
+4. Euro (EUR)
+5. Canadian Dollar (CAD)
+6. Japanese Yen (JPY)
+7. British Pound (GBP)
+8. Swiss Franc (CHF)
+9. Chinese Yuan (CNY)
+10. Indian Rupee (INR)
+
+Page 1/2 • Sorted by: Oldest
+```
+
+**Features:**
+- **10 items per page** - Each page displays up to 10 currencies
+- **Pagination support** - Use page numbers to navigate through all currencies
+- **Sorting options** - View newest or oldest currencies first
+- **Global view** - Shows all currencies created across all guilds
+- **Format display** - Shows currency name and ticker symbol
+
+**Error Messages:**
+- `❌ No currencies found. Create one with $create_currency` - No currencies exist yet
+- `❌ Invalid page number. This command has X page(s)` - Requested page doesn't exist
+
+**Notes:**
+- Lists all currencies in the entire system (all guilds)
+- Great for discovering all available currencies
+- Combines all sorting and pagination for easy browsing
+- Works in any guild or DM
+
+---
+
 ## Command Prefix & Aliases
 
 All commands start with `$` prefix:
@@ -503,7 +655,7 @@ All commands start with `$` prefix:
 | `$price` | - |
 | `$tax` | - |
 | `$info` | - |
-
+| `$board` | `$list`, `$ls` |
 ---
 
 ## Rate Limiting
@@ -580,5 +732,9 @@ View Prices & Charts
 
 ---
 
-*Last Updated: November 2, 2025*
+---
+
+*Last Updated: November 3, 2025*
 *SMITE v1.1.0*
+
+````
