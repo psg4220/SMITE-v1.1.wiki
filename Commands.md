@@ -8,6 +8,7 @@ SMITE (Society for Micronational Interbank Transactions and Exchanges) is a Disc
 - [Balance & Account Commands](#balance--account-commands)
 - [Transaction Commands](#transaction-commands)
 - [Swap/Trading Commands](#swaptrading-commands)
+- [Wire Commands](#wire-commands)
 - [Tax Management Commands](#tax-management-commands)
 - [Price & Chart Commands](#price--chart-commands)
 - [Currency Information Commands](#currency-information-commands)
@@ -326,6 +327,162 @@ $swap status 456
 - Balances locked until swap is accepted/denied
 - Swaps expire after a set period
 - Both maker and taker amounts are immediately deducted from balances
+
+---
+
+## Wire Commands
+
+### $wire
+
+**Aliases:** None
+
+**Description:** Bridge between SMITE economy and UnbelievaBoat economy. Transfer funds between the two systems with automatic compensation if API calls fail.
+
+**Subcommands:**
+
+#### $wire in
+Transfer funds from UnbelievaBoat to SMITE account. Subtracts from UnbelievaBoat bank, adds to SMITE account.
+
+**Usage:**
+```
+$wire in <amount> <currency>
+```
+
+**Parameters:**
+- `<amount>` - Number of tokens to transfer (must be positive)
+- `<currency>` - Currency ticker (auto-detects which UnbelievaBoat guild based on currency's guild)
+
+**Permissions:** 
+- User must have an account in the target SMITE currency
+- User must have funds in the UnbelievaBoat guild associated with the currency
+
+**Behavior:**
+1. ✅ Checks UnbelievaBoat balance
+2. ✅ Creates SMITE account if needed
+3. ✅ Debits from SMITE account (within transaction)
+4. ✅ Commits database transaction
+5. ✅ Calls UnbelievaBoat API to debit balance
+6. 🔄 If API fails: Automatically restores SMITE balance (compensation)
+
+**Examples:**
+```
+$wire in 100 ABC          # Transfer 100 ABC from UnbelievaBoat to SMITE
+$wire in 50.5 USD         # Transfer 50.5 USD from UnbelievaBoat to SMITE
+```
+
+**Error Handling:**
+- `Insufficient UnbelievaBoat balance` - Not enough funds in UnbelievaBoat
+- `Currency ABC not found in SMITE` - Currency doesn't exist
+- `UnbelievaBoat API token not configured` - Admin hasn't set token
+- `UnbelievaBoat API failed. Your balance has been restored.` - API error (balance rolled back)
+
+**Notes:**
+- Works in DMs or guild channels
+- Currency must be created in SMITE first
+- Currency's guild determines which UnbelievaBoat guild is used
+- Amount must be greater than 0
+- If API fails after SMITE debit, balance is **automatically restored**
+
+---
+
+#### $wire out
+Transfer funds from SMITE to UnbelievaBoat. Subtracts from SMITE account, adds to UnbelievaBoat bank.
+
+**Usage:**
+```
+$wire out <amount> <currency>
+```
+
+**Parameters:**
+- `<amount>` - Number of tokens to transfer (must be positive)
+- `<currency>` - Currency ticker (auto-detects which UnbelievaBoat guild based on currency's guild)
+
+**Permissions:**
+- User must have an account in the target SMITE currency
+- User must have sufficient balance in SMITE
+
+**Behavior:**
+1. ✅ Reads current SMITE balance (within transaction)
+2. ✅ Checks if user has sufficient balance
+3. ✅ Debits SMITE account (within transaction)
+4. ✅ Commits database transaction
+5. ✅ Calls UnbelievaBoat API to credit balance
+6. 🔄 If ANY API call fails: Automatically restores SMITE balance (compensation)
+
+**Examples:**
+```
+$wire out 100 ABC         # Transfer 100 ABC from SMITE to UnbelievaBoat
+$wire out 25 USD          # Transfer 25 USD from SMITE to UnbelievaBoat
+```
+
+**Error Handling:**
+- `Insufficient SMITE balance. You have X but need Y` - Not enough in SMITE
+- `You don't have an account in ABC` - No SMITE account for that currency
+- `Currency ABC does not belong to this guild` - Currency mismatch
+- `Currency ABC not found in SMITE` - Currency doesn't exist
+- `UnbelievaBoat API token not configured` - Admin hasn't set token
+- `UnbelievaBoat API failed. Your balance has been restored.` - API error (balance rolled back)
+
+**Notes:**
+- Works in DMs or guild channels (currency's guild is verified)
+- Amount must be greater than 0
+- If API fails at any point (fetch balance or set balance), SMITE balance is **automatically restored**
+- **Connection errors trigger compensation** (e.g., "Connection reset by peer")
+- Rate limited to 20 requests/second globally for UnbelievaBoat API
+
+---
+
+#### $wire set token
+Set UnbelievaBoat API token for a currency. **DM-ONLY for security.**
+
+**Usage:**
+```
+$wire set token <guild_id> <token>
+```
+
+**Parameters:**
+- `<guild_id>` - Discord guild ID (numeric)
+- `<token>` - UnbelievaBoat API token
+
+**Permissions:**
+- **MUST be run in DM** (not in any guild channel)
+- User must have admin permissions in the target guild
+- User will be verified against the guild even when using DM
+
+**Behavior:**
+1. ✅ Verifies command is in DM
+2. ✅ Parses guild_id from argument
+3. ✅ Checks user has admin role in target guild (remote verification)
+4. ✅ Auto-detects currency for that guild_id
+5. ✅ Encrypts token with `AES-256-GCM`
+6. ✅ Stores encrypted token in database
+
+**Examples:**
+```
+$wire set token 905861000593539153 eyJhbGciOiJI...
+```
+
+**Error Handling:**
+- `Token setting is only allowed in DMs for security reasons` - Not in DM
+- `Invalid guild ID. Please provide a valid numeric guild ID.` - guild_id not numeric
+- `Token is missing. Provide the UnbelievaBoat API token.` - No token provided
+- `No currency found for this guild` - Guild doesn't have a SMITE currency
+- `Guild ID is required. Use: $wire set token <guild_id> <token>` - No guild_id provided
+- `TOKEN_ENCRYPTION_KEY not set in environment` - Server misconfiguration
+
+**Security Notes:**
+- ⚠️ **DM-ONLY**: Token is never sent through guild channels
+- 🔐 **Encrypted**: Token is encrypted with AES-256-GCM before storing
+- 🔑 **Secure Generation**: Uses cryptographically secure random nonces
+- ✅ **Admin Verified**: Bot verifies admin status in target guild even from DM
+- 📝 **User Suggestion**: Regenerate UnbelievaBoat token after sharing
+
+**Storing the Token:**
+1. Get your UnbelievaBoat API token from their dashboard
+2. Open a DM with the SMITE bot
+3. Run: `$wire set token <guild_id> <your_token>`
+4. Receive confirmation
+5. Bot automatically encrypts and stores the token
 
 ---
 
@@ -734,7 +891,7 @@ View Prices & Charts
 
 ---
 
-*Last Updated: November 3, 2025*
-*SMITE v1.1.0*
+*Last Updated: November 6, 2025*
+*SMITE v1.1.2*
 
 ````
